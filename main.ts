@@ -74,13 +74,16 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.txt");
   writeFileSync(outPath, RECIPE, "utf8");
-  // Round-trip verification: read entry.txt back and confirm it is
-  // byte-exact against RECIPE — same length, same content, no trailing
+  // Round-trip verification: read entry.txt back as raw bytes and confirm
+  // it is byte-exact against RECIPE. The earlier string comparison could
+  // not catch encoding drift (UTF-16 code units are not bytes), so compare
+  // the UTF-8 buffers directly: same byte length, same bytes, no trailing
   // newline or encoding drift added by the write.
-  const written = readFileSync(outPath, "utf8");
-  if (written.length !== RECIPE.length || written !== RECIPE) {
+  const writtenBytes = readFileSync(outPath);
+  const expectedBytes = Buffer.from(RECIPE, "utf8");
+  if (!writtenBytes.equals(expectedBytes)) {
     throw new Error(
-      `entry.txt round-trip mismatch: wrote ${RECIPE.length} chars, read back ${written.length} chars`
+      `entry.txt round-trip mismatch: wrote ${expectedBytes.length} bytes, read back ${writtenBytes.length} bytes`
     );
   }
 }
